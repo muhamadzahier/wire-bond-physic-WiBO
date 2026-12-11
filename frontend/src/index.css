@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background-color: #ffffff;
+  color: #000000;
+  font-family: Arial, sans-serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Flat black-and-white range input */
+input[type="range"].wibo-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 2px;
+  background: #000000;
+  outline: none;
+  cursor: pointer;
+  margin: 6px 0;
+}
+
+input[type="range"].wibo-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 10px;
+  height: 12px;
+  background: #000000;
+  border: 1px solid #000000;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+input[type="range"].wibo-slider::-moz-range-thumb {
+  width: 10px;
+  height: 12px;
+  background: #000000;
+  border: 1px solid #000000;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.wibo-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+.wibo-scroll::-webkit-scrollbar-track {
+  background: #ffffff;
+}
+
+.wibo-scroll::-webkit-scrollbar-thumb {
+  background: #cccccc;
+}

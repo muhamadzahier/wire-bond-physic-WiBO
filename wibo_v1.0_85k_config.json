@@ -1,0 +1,75 @@
+{
+  "model_name": "WiBO v1.0 (85K)",
+  "version": "1.0",
+  "num_parameters": 85125,
+  "model": {
+    "num_nodes": 64,
+    "node_in_dim": 12,
+    "edge_in_dim": 4,
+    "hidden_dim": 64,
+    "num_mp_layers": 3,
+    "hop_offsets": [
+      1,
+      4,
+      16
+    ]
+  },
+  "geometry": {
+    "span_mm_range": [
+      1.0,
+      3.0
+    ],
+    "loop_height_mm_range": [
+      0.2,
+      0.8
+    ],
+    "die_height_mm_range": [
+      0.1,
+      0.4
+    ],
+    "wire_diameter_um_range": [
+      18.0,
+      50.0
+    ],
+    "haz_node_start": 2,
+    "haz_node_end": 8,
+    "haz_stiffness_range": [
+      0.5,
+      0.8
+    ],
+    "pinned_left_count": 2,
+    "pinned_right_count": 2
+  },
+  "physics": {
+    "youngs_modulus_mpa": 78000.0,
+    "pull_force_mN_range": [
+      10.0,
+      45.0
+    ],
+    "pull_hook_node_range": [
+      20,
+      44
+    ],
+    "thermal_disp_mm_range": [
+      -0.025,
+      0.025
+    ],
+    "sweep_total_force_mN_range": [
+      4.0,
+      20.0
+    ]
+  },
+  "training": {
+    "batch_size": 32,
+    "unroll_steps": 12,
+    "tbptt_chunk": 4,
+    "num_steps": 300,
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "residual_force_weight": 0.02
+  },
+  "solver": {
+    "default_num_steps": 25,
+    "max_line_search_halvings": 4
+  }
+}
