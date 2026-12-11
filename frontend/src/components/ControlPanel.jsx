@@ -103,7 +103,8 @@ export default function ControlPanel({
 
   const statusText = (() => {
     if (isSimulating) return 'Running'
-    if (!health) return 'Connecting'
+    if (!health) return 'Loading'
+    if (health.runtime_engine === 'onnx-web') return 'ONNX Web'
     if (health.runtime_engine === 'onnx') return 'ONNX 85K'
     if (health.model_loaded) return 'WiBO PT'
     return 'Fallback'

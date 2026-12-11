@@ -4,9 +4,11 @@
 
 Short demo: switch Pull Test, Thermal, and Sweep presets starting from a fast 1-wire view, replay smooth configurable step animations, toggle Stress (MPa) and Strain (%) heatmaps, edit custom material properties and Epoxy EMC aging, view Stress/Strain/Aging/Energy charts, and expand up to 4-side parallel IC layouts (12 wires) synced between 3D and 2D Top/Side panels
 
-A neural physics optimizer and 3D IC wirebonding visualizer. It solves 1 to 12 wirebonds in parallel (`[batch, 64, 3]`) under wire pull, thermal cycle, and epoxy sweep loads using `models/wibo_v1.0_85k.onnx` via ONNX Runtime, with automatic PyTorch fallback.
+Live Demo: https://muhamadzahier.github.io/wire-bond-physic-WiBO/
 
-The model is called `WiBONet`. It has `85,125` parameters (`388.2 KB` ONNX) and runs on CPU through FastAPI + ONNX Runtime or standalone via `scripts/predict.py`, or falls back automatically to a built-in PyTorch rod-preconditioned gradient descent solver if model weights are missing.
+A neural physics optimizer and 3D IC wirebonding visualizer. It solves 1 to 12 wirebonds in parallel (`[batch, 64, 3]`) under wire pull, thermal cycle, and epoxy sweep loads using `models/wibo_v1.0_85k.onnx` directly in the browser via ONNX Runtime Web (WASM) with no backend server required, or locally via FastAPI + ONNX Runtime with automatic PyTorch fallback.
+
+The model is called `WiBONet`. It has `85,125` parameters (`388.2 KB` ONNX) and runs directly in the browser via ONNX Runtime Web, on CPU through FastAPI + ONNX Runtime, or standalone via `scripts/predict.py`, or falls back automatically to rod-preconditioned gradient descent if model weights are missing.
 
 ## What This Solves
 
@@ -140,12 +142,16 @@ python scripts/predict.py --wires 5 --pitch 0.24 --mode pull --material Gold --l
 | :--- | :--- |
 | `README.md` | Project overview, architecture, benchmark results, and setup |
 | `LICENSE` | MIT License |
+| `index.html` | GitHub Pages static web app entrypoint running `WiBONet` via ONNX Runtime Web |
+| `web/` | Built static frontend assets served by GitHub Pages |
+| `.nojekyll` | Disables Jekyll processing on GitHub Pages |
 | `backend/physics.py` | Batched 64-node Bezier loop generator, closed-form forces, strain, stress, and aging |
 | `backend/model.py` | ONNX Runtime wrapper, O(N) Thomas solver, `WiBONet`, and PyTorch fallback |
 | `backend/main.py` | FastAPI server (`/api/health` and `/api/simulate`) with request cancellation |
 | `backend/requirements.txt` | Python dependencies (`onnxruntime`, `torch`, `fastapi`) |
 | `scripts/predict.py` | Standalone CLI runner using `models/wibo_v1.0_85k.onnx` |
-| `frontend/src/App.jsx` | App state, instant local preview, progress tracking, replay, and JSON export |
+| `frontend/src/App.jsx` | Auto runtime selector (FastAPI or ONNX Web), instant preview, progress bar, and export |
+| `frontend/src/utils/browserSolver.js` | Client-side ONNX Runtime Web (WASM) + O(N) Thomas rod physics solver |
 | `frontend/src/components/WireScene.jsx` | Fast shadowless 3D IC package, wire heatmap, sculpted wedge/ball bonds, and 3D handles |
 | `frontend/src/components/ICConfigIsland.jsx` | Lower-right island with linked `2D Top`, `2D Side`, and `IC Size` 4-side controls |
 | `frontend/src/components/ControlPanel.jsx` | Left island with presets, load, custom material, Epoxy EMC aging, and configurable Play |

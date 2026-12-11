@@ -4,6 +4,7 @@ import ControlPanel from './components/ControlPanel'
 import ICConfigIsland from './components/ICConfigIsland'
 import MetricsPanel from './components/MetricsPanel'
 import WireScene from './components/WireScene'
+import { initBrowserSolver, simulateInBrowser } from './utils/browserSolver'
 import { buildInstantDisplayWires, PRESETS } from './utils/heatmap'
 
 function countTotalWires(params) {
@@ -40,19 +41,47 @@ export default function App() {
   const reqIdRef = useRef(0)
   const isFirstRunRef = useRef(true)
   const replayKeyRef = useRef('')
+  const runtimeModeRef = useRef('detecting')
+  const readyPromiseRef = useRef(null)
 
   useEffect(() => {
-    fetch('/api/health')
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error('Health check failed'))))
-      .then((data) => setHealth(data))
-      .catch(() => setHealth({ model_loaded: false, solver_mode: 'offline', runtime_engine: 'offline' }))
+    const isGithubOrFile =
+      window.location.hostname.endsWith('github.io') || window.location.protocol === 'file:'
+    const forceBrowser = !import.meta.env.DEV && !window.location.search.includes('backend=1')
+
+    readyPromiseRef.current = (async () => {
+      if (!isGithubOrFile && !forceBrowser) {
+        try {
+          const ctrl = new AbortController()
+          const tid = setTimeout(() => ctrl.abort(), 1000)
+          const res = await fetch('/api/health', { signal: ctrl.signal })
+          clearTimeout(tid)
+          if (res.ok) {
+            const data = await res.json()
+            if (data && data.status === 'ok') {
+              runtimeModeRef.current = 'backend'
+              setHealth(data)
+              return 'backend'
+            }
+          }
+        } catch {
+          // Local backend unavailable, use in-browser ONNX Runtime Web solver
+        }
+      }
+
+      runtimeModeRef.current = 'browser'
+      const browserHealth = await initBrowserSolver()
+      setHealth(browserHealth)
+      return 'browser'
+    })()
   }, [])
 
-  // Smooth visual progress ramp while backend physics solves
+  // Smooth visual progress ramp when solving on backend API
   const activeLoading = isSimulating || isLoadingReplay
   useEffect(() => {
     if (!activeLoading) return undefined
     setLoadingProgress(14)
+    if (runtimeModeRef.current === 'browser') return undefined
     const timer = setInterval(() => {
       setLoadingProgress((p) => (p < 90 ? Math.min(92, p + (94 - p) * 0.16) : p))
     }, 110)
@@ -86,26 +115,43 @@ export default function App() {
       .filter((ov) => ov.index >= 0 && ov.index < maxCount)
 
     const currentKey = JSON.stringify({ nextParams, overrideList, stepsToRun })
+    const simPayload = {
+      ...nextParams,
+      num_steps: stepsToRun,
+      num_wires: maxCount,
+      wire_overrides: overrideList.length > 0 ? overrideList : null,
+      return_all_frames: returnAll,
+    }
 
     try {
-      const res = await fetch('/api/simulate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...nextParams,
-          num_steps: stepsToRun,
-          num_wires: maxCount,
-          wire_overrides: overrideList.length > 0 ? overrideList : null,
-          return_all_frames: returnAll,
-        }),
-        signal: controller.signal,
-      })
-      if (res.status === 409) return
-      if (!res.ok) {
-        throw new Error(`Simulation failed (${res.status})`)
+      const mode = readyPromiseRef.current ? await readyPromiseRef.current : runtimeModeRef.current
+      if (controller.signal.aborted || myReqId !== reqIdRef.current) return
+
+      let data = null
+      if (mode === 'backend') {
+        const res = await fetch('/api/simulate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(simPayload),
+          signal: controller.signal,
+        })
+        if (res.status === 409) return
+        if (!res.ok) {
+          throw new Error(`Simulation failed (${res.status})`)
+        }
+        data = await res.json()
+      } else {
+        data = await simulateInBrowser(simPayload, {
+          signal: controller.signal,
+          onProgress: (pct) => {
+            if (myReqId === reqIdRef.current) {
+              setLoadingProgress(pct)
+            }
+          },
+        })
       }
-      const data = await res.json()
-      if (myReqId === reqIdRef.current) {
+
+      if (myReqId === reqIdRef.current && data) {
         setLoadingProgress(100)
         setSimData(data)
         if (returnAll) {
@@ -124,7 +170,7 @@ export default function App() {
       }
     } catch (err) {
       if (err.name !== 'AbortError' && myReqId === reqIdRef.current) {
-        setErrorMsg('Backend server unavailable at /api/simulate')
+        setErrorMsg('Solver error while computing wirebond deformation')
       }
     } finally {
       if (myReqId === reqIdRef.current) {
